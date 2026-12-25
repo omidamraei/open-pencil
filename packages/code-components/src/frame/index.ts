@@ -19,16 +19,23 @@ import {
   hostRequestSchema,
   requestDeadline,
   type ComponentFramework,
+  type ComponentProp,
   type HostFrameMessage,
   type HostResult,
   type HostSuccess,
   type MountAction,
   type ProjectComponent
 } from '../schema'
-import { ComponentMountError, type FrameworkAdapter, type MountedComponent } from './adapter'
+import {
+  ComponentMountError,
+  declaredProps,
+  type ComponentProps,
+  type FrameworkAdapter,
+  type MountedComponent
+} from './adapter'
 import { snapshot } from './snapshot'
 
-export type { ComponentProps, FrameworkAdapter, MountedComponent } from './adapter'
+export type { ComponentProps, FrameworkAdapter, MountedComponent, SetupContext } from './adapter'
 
 /** A component found for a mount request, ready for its framework. */
 export interface LoadedComponent {
@@ -38,6 +45,13 @@ export interface LoadedComponent {
   css?: string
   /** The slots its source declares, where the frame read its source. */
   slots?: string[]
+  /**
+   * The props the frame knows it takes besides what its framework reads from it: those its
+   * types name, or its project lists.
+   */
+  props?: ComponentProp[]
+  /** What it renders with for each prop a request leaves out, where its project says. */
+  defaults?: ComponentProps
 }
 
 export interface ComponentFrameOptions {
@@ -65,6 +79,9 @@ interface Mount {
   component: MountedComponent
   /** The slots its source declares. */
   slots: string[]
+  /** The props the frame knows it takes besides what its framework reads. */
+  props: readonly ComponentProp[]
+  defaults: ComponentProps
 }
 
 type Answer = Pick<HostSuccess, 'snapshot' | 'props' | 'slots' | 'components'>
@@ -186,7 +203,10 @@ export function serveComponentHost(options: ComponentFrameOptions): ServedCompon
     if (reads ?? true) sizeToRead(mount.element)
     await settled(mount.element, signal)
     current(signal)
-    const declared = { props: mount.component.props, slots: mount.slots }
+    const declared = {
+      props: declaredProps(mount.component.props, mount.props),
+      slots: mount.slots
+    }
     if (reads === false) return declared
     // The newest read owns which styles apply. One still running past its deadline, when the
     // next request has entered, finds this read's styles set and leaves them as they are.
@@ -224,13 +244,21 @@ export function serveComponentHost(options: ComponentFrameOptions): ServedCompon
       component = await adapter.mount(
         loaded.component,
         element,
-        action.props,
+        { ...loaded.defaults, ...action.props },
         action.slots,
         options.setup?.[action.framework],
-        signal
+        signal,
+        { module: action.module, export: action.export, live: !action.reads }
       )
       current(signal)
-      const mount = { element, style, component, slots: loaded.slots ?? [] }
+      const mount = {
+        element,
+        style,
+        component,
+        slots: loaded.slots ?? [],
+        props: loaded.props ?? [],
+        defaults: loaded.defaults ?? {}
+      }
       mounts.set(action.mount, mount)
       const answered = await answer(mount, action.reads, signal)
       current(signal)
@@ -244,7 +272,10 @@ export function serveComponentHost(options: ComponentFrameOptions): ServedCompon
         style.remove()
       }
       // Its props go with the failure: one it requires and was not given may be why.
-      throw new ComponentMountError(errorMessage(error), adapter.declares?.(loaded.component) ?? [])
+      throw new ComponentMountError(
+        errorMessage(error),
+        declaredProps(adapter.declares?.(loaded.component) ?? [], loaded.props ?? [])
+      )
     }
   }
 
@@ -261,7 +292,7 @@ export function serveComponentHost(options: ComponentFrameOptions): ServedCompon
     if (action.action === 'mount') return mountComponent(action, signal)
     const mount = mounts.get(action.mount)
     if (!mount) throw new Error('The component is not mounted.')
-    await mount.component.update(action.props, action.slots, signal)
+    await mount.component.update({ ...mount.defaults, ...action.props }, action.slots, signal)
     return answer(mount, action.reads, signal)
   }
 
