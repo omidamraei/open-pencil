@@ -37,9 +37,9 @@ import { panelMessageDefaults } from '#vue/i18n/messages/panels'
 import { behaviourPanelMessageDefaults } from '#vue/i18n/messages/panels/behaviours'
 import { libraryPanelMessageDefaults } from '#vue/i18n/messages/panels/libraries'
 import { libraryBrowserMessageDefaults } from '#vue/i18n/messages/panels/libraries/browser'
+import { projectComponentsMessageDefaults } from '#vue/i18n/messages/panels/libraries/project-components'
 import { motionPanelMessageDefaults } from '#vue/i18n/messages/panels/motion'
 import { pickerPanelMessageDefaults } from '#vue/i18n/messages/panels/pickers'
-import { projectComponentsMessageDefaults } from '#vue/i18n/messages/panels/project-components'
 import { typographyPanelMessageDefaults } from '#vue/i18n/messages/panels/typography'
 import { permissionMessageDefaults } from '#vue/i18n/messages/permission'
 import { recoveryMessageDefaults } from '#vue/i18n/messages/recovery'
@@ -94,9 +94,9 @@ export const messageDefaults = {
   panels: panelMessageDefaults,
   'panels/behaviours': behaviourPanelMessageDefaults,
   'panels/motion': motionPanelMessageDefaults,
-  'panels/project-components': projectComponentsMessageDefaults,
   'panels/libraries': libraryPanelMessageDefaults,
   'panels/libraries/browser': libraryBrowserMessageDefaults,
+  'panels/libraries/project-components': projectComponentsMessageDefaults,
   'panels/pickers': pickerPanelMessageDefaults,
   'panels/typography': typographyPanelMessageDefaults,
   permission: permissionMessageDefaults,
